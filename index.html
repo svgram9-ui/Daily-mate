@@ -1,1 +1,221 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>Daily Mate</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ font-family:Arial,sans-serif;
+ background:#f3f5fb;color:#182033;
+}
+.app{max-width:500px;margin:auto}
+header{
+ background:linear-gradient(135deg,#182848,#4b6cb7);
+ color:white;padding:25px;border-radius:22px;
+}
+header h1{margin:0;font-size:29px}
+header p{opacity:.85}
+#clock{font-size:27px;font-weight:bold;margin-top:18px}
+.card{
+ background:white;padding:20px;margin-top:17px;
+ border-radius:18px;
+ box-shadow:0 5px 20px #1828480c;
+}
+h2{font-size:19px;margin-top:0}
+input,textarea{
+ width:100%;padding:14px;border:1px solid #ddd;
+ border-radius:11px;font-size:15px;outline:none;
+}
+textarea{resize:vertical;min-height:110px}
+button{
+ border:0;padding:13px 17px;border-radius:11px;
+ background:#4169e1;color:white;font-weight:bold;
+ cursor:pointer;
+}
+.add{width:100%;margin-top:10px}
+.task{
+ display:flex;align-items:center;gap:10px;
+ padding:13px 0;border-bottom:1px solid #eee;
+}
+.task span{flex:1;overflow-wrap:anywhere}
+.task.done span{text-decoration:line-through;color:#999}
+.task input{width:19px;height:19px}
+.delete{background:#ffe9e9;color:#d33;padding:8px 11px}
+.filters{display:flex;gap:7px;margin-bottom:10px}
+.filters button{flex:1;padding:10px 5px}
+.filters button.active{background:#182848}
+.progress{
+ height:10px;background:#e8ebf3;border-radius:20px;
+ overflow:hidden;margin-top:12px
+}
+#bar{height:100%;width:0;background:#4169e1}
+.small{color:#777;font-size:13px}
+.quote{
+ background:#eaf0ff;padding:16px;
+ border-radius:13px;color:#263c73;
+ line-height:1.6
+}
+footer{text-align:center;color:#888;font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+ <h1>☀️ Daily Mate</h1>
+ <p>Your day. Your goals. Your success.</p>
+ <div id="date"></div>
+ <div id="clock">00:00:00</div>
+</header>
+
+<div class="card">
+ <h2>👋 Welcome!</h2>
+ <p id="greeting">Make today amazing.</p>
+ <div class="quote" id="quote">
+ "Small steps every day lead to big results."
+ </div>
+</div>
+
+<div class="card">
+ <h2>📋 My Daily Tasks</h2>
+ <input id="taskInput" placeholder="Enter your task...">
+ <button class="add" onclick="addTask()">+ Add Task</button>
+ <p class="small" id="count">0 tasks</p>
+ <div class="progress"><div id="bar"></div></div>
+ <p class="small" id="percentage">0% completed</p>
+ <div class="filters">
+  <button class="active" onclick="setFilter('all',this)">All</button>
+  <button onclick="setFilter('pending',this)">Pending</button>
+  <button onclick="setFilter('done',this)">Completed</button>
+ </div>
+ <div id="taskList"></div>
+ <button class="delete" onclick="clearDone()">Clear Completed</button>
+</div>
+
+<div class="card">
+ <h2>📝 My Notes</h2>
+ <textarea id="notes" placeholder="Write your thoughts here..."></textarea>
+ <p class="small">Your notes are saved automatically.</p>
+</div>
+
+<div class="card">
+ <h2>💪 Daily Motivation</h2>
+ <p id="motivation">Believe in yourself. You can do it!</p>
+ <button onclick="newQuote()">New Motivation</button>
+</div>
+
+<footer>Made with ❤️ | Daily Mate App</footer>
+</div>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("dm_tasks")||"[]");
+let filter="all";
+
+function save(){
+ localStorage.setItem("dm_tasks",JSON.stringify(tasks));
+}
+
+function updateClock(){
+ let now=new Date();
+ document.getElementById("clock").textContent=
+ now.toLocaleTimeString("en-IN");
+ document.getElementById("date").textContent=
+ now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ let h=now.getHours();
+ document.getElementById("greeting").textContent=
+ h<12?"Good Morning! Have a wonderful day ☀️":
+ h<17?"Good Afternoon! Keep going 🌤️":
+ "Good Evening! Keep smiling 🌙";
+}
+setInterval(updateClock,1000);
+updateClock();
+
+function addTask(){
+ let input=document.getElementById("taskInput");
+ let value=input.value.trim();
+ if(!value)return;
+ tasks.push({text:value,done:false});
+ input.value="";
+ save();render();
+}
+document.getElementById("taskInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")addTask();
+});
+
+function toggleTask(i){
+ tasks[i].done=!tasks[i].done;
+ save();render();
+}
+
+function deleteTask(i){
+ tasks.splice(i,1);
+ save();render();
+}
+
+function setFilter(f,btn){
+ filter=f;
+ document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ render();
+}
+
+function clearDone(){
+ tasks=tasks.filter(t=>!t.done);
+ save();render();
+}
+
+function render(){
+ let list=document.getElementById("taskList");
+ list.innerHTML="";
+ tasks.forEach((task,i)=>{
+  if(filter==="pending"&&task.done)return;
+  if(filter==="done"&&!task.done)return;
+  let div=document.createElement("div");
+  div.className="task"+(task.done?" done":"");
+  let check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=task.done;
+  check.onchange=()=>toggleTask(i);
+  let span=document.createElement("span");
+  span.textContent=task.text;
+  let del=document.createElement("button");
+  del.className="delete";
+  del.textContent="✕";
+  del.onclick=()=>deleteTask(i);
+  div.append(check,span,del);
+  list.appendChild(div);
+ });
+ let completed=tasks.filter(t=>t.done).length;
+ let percent=tasks.length?Math.round(completed/tasks.length*100):0;
+ document.getElementById("count").textContent=
+ completed+" completed / "+tasks.length+" total tasks";
+ document.getElementById("bar").style.width=percent+"%";
+ document.getElementById("percentage").textContent=percent+"% completed";
+}
+render();
+
+let notes=document.getElementById("notes");
+notes.value=localStorage.getItem("dm_notes")||"";
+notes.addEventListener("input",()=>{
+ localStorage.setItem("dm_notes",notes.value);
+});
+
+let quotes=[
+"Small steps every day lead to big results.",
+"Believe in yourself. You can do it!",
+"Dream big. Start small. Act now.",
+"Don't stop until you are proud.",
+"Your future is created by what you do today."
+];
+function newQuote(){
+ document.getElementById("motivation").textContent=
+ quotes[Math.floor(Math.random()*quotes.length)];
+}
+</script>
+</body>
+</html>
